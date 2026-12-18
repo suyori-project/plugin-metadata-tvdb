@@ -1,5 +1,7 @@
 # Suyori TVDB v4 Metadata Plugin
 
+> **Status:** Pre-alpha plugin — paused pending Milestone 1. Verified against loopback mocks only; live TVDB v4 JSON `null` collection handling and `preferred_languages` episode localization are tracked for post-Milestone 1. See [issue #1](https://github.com/suyori-project/plugin-metadata-tvdb/issues/1) and the [Suyori Roadmap](https://github.com/orgs/suyori-project/projects/1).
+
 Official TheTVDB API v4 metadata plugin for [Suyori](https://github.com/suyori-project), licensed under `AGPL-3.0-or-later`.
 
 `suyori-plugin-metadata-tvdb` translates TheTVDB v4 REST responses into Suyori's `MetadataPluginService` ConnectRPC contract strictly for the non-anime `Show` and `Movie` domains.
