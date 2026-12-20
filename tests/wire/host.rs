@@ -10,6 +10,14 @@ use serde_json::{Value, json};
 use tempfile::NamedTempFile;
 use tokio::time::sleep;
 
+fn engine() -> &'static str {
+    match std::env::var("TVDB_TEST_ENGINE").as_deref() {
+        Ok("docker") => "docker",
+        Err(_) | Ok("podman") => "podman",
+        _ => panic!("unsupported container runtime"),
+    }
+}
+
 pub struct Host {
     process: Child,
     name: Option<String>,
@@ -36,7 +44,7 @@ impl Host {
             }
             assert!(!image.starts_with('-') && !image.is_empty());
             let instance = format!("tvdb-test-{}-{}", std::process::id(), listen.port());
-            let mut cmd = Command::new("podman");
+            let mut cmd = Command::new(engine());
             cmd.args([
                 "run",
                 "--rm",
@@ -161,7 +169,7 @@ impl Host {
 impl Drop for Host {
     fn drop(&mut self) {
         if let Some(name) = &self.name {
-            let _ = Command::new("podman")
+            let _ = Command::new(engine())
                 .args(["stop", "--time=2", name])
                 .stdout(Stdio::null())
                 .status();

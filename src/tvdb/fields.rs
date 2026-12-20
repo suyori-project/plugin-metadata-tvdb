@@ -114,19 +114,34 @@ pub(super) fn map_artworks(
     out
 }
 
+/// The provider orders its art. Only a domain-specific background can be
+/// a backdrop. Skip mislabeled portraits and leave the poster list intact.
+pub(super) fn backdrop(artwork: &[Artwork]) -> Option<String> {
+    artwork
+        .iter()
+        .find(|a| a.kind == "backdrop" && a.width.zip(a.height).is_none_or(|(w, h)| w > h))
+        .map(|a| a.url.clone())
+}
+
 pub(super) fn resolve_artwork_url(raw: Option<&str>) -> Option<String> {
     let trimmed = raw?.trim();
-    if trimmed.is_empty() {
+    if trimmed.is_empty() || trimmed.starts_with("//") || trimmed.contains('\\') {
         return None;
     }
-    if trimmed.starts_with("http://") || trimmed.starts_with("https://") {
-        return Some(trimmed.to_owned());
-    }
-    if trimmed.starts_with('/') {
-        Some(format!("{DEFAULT_ARTWORK_HOST}{trimmed}"))
+    let url = if let Ok(absolute) = url::Url::parse(trimmed) {
+        absolute
     } else {
-        Some(format!("{DEFAULT_ARTWORK_HOST}/{trimmed}"))
-    }
+        url::Url::parse(DEFAULT_ARTWORK_HOST)
+            .ok()?
+            .join(trimmed)
+            .ok()?
+    };
+    (matches!(url.scheme(), "https" | "http")
+        && url.has_host()
+        && url.username().is_empty()
+        && url.password().is_none()
+        && url.path().len() > 1)
+        .then(|| url.to_string())
 }
 
 pub(super) fn make_external_id(
@@ -202,8 +217,25 @@ pub(super) fn parse_year_prefix(date: &str) -> Option<u32> {
 }
 
 pub(super) fn parse_iso_date(raw: &str) -> Option<Timestamp> {
-    let mut parts = raw.trim().split('-');
+    // v4 supplies calendar dates, not local airtimes. Reject placeholders
+    // and ambiguous values instead of returning an invented instant.
+    let raw = raw.trim();
+    if raw.len() != 10
+        || !raw.bytes().enumerate().all(|(n, b)| {
+            if matches!(n, 4 | 7) {
+                b == b'-'
+            } else {
+                b.is_ascii_digit()
+            }
+        })
+    {
+        return None;
+    }
+    let mut parts = raw.split('-');
     let year: i32 = parts.next()?.parse().ok()?;
+    if year == 0 {
+        return None;
+    }
     let month_num: u8 = parts.next()?.parse().ok()?;
     let day: u8 = parts.next()?.parse().ok()?;
     let month = Month::try_from(month_num).ok()?;
@@ -214,4 +246,39 @@ pub(super) fn parse_iso_date(raw: &str) -> Option<Timestamp> {
         nanos: 0,
         ..Default::default()
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn air_dates_use_utc_with_no_partial_dates_or_guessing() {
+        assert_eq!(parse_iso_date("2024-02-29").unwrap().seconds, 1_709_164_800);
+        for invalid in [
+            "",
+            "TBA",
+            "0000-01-01",
+            "2023-02-29",
+            "2027-04",
+            "2023-01-01-x",
+            "2023-01-01Z",
+        ] {
+            assert!(parse_iso_date(invalid).is_none(), "{invalid}");
+        }
+    }
+
+    #[test]
+    fn art_rejects_missing_and_ambiguous_locations() {
+        for invalid in [
+            "",
+            " ",
+            "//elsewhere.invalid/x",
+            "file:///tmp/art",
+            "/",
+            "data:text/plain,a",
+        ] {
+            assert!(resolve_artwork_url(Some(invalid)).is_none());
+        }
+    }
 }

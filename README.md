@@ -23,6 +23,8 @@ Use a TVDB ID, an IMDb title ID or a numeric TMDB ID with a Show or Movie domain
 
 Supply an ordered list of BCP 47 tags in `preferred_languages` for individual, batch and episode lookups. For shows and movies, matching titles and descriptions come first. For episodes, the plugin joins translated pages by TVDB episode ID and keeps the series’ default ordering. A missing translation falls back to the next language and then the base record. Season zero selects specials. Episodes without season or episode numbers are skipped.
 
+Series details include the next air date from the extended record when available. A date alone leaves the episode number unknown. The plugin converts complete calendar dates to midnight UTC and omits invalid or missing dates. It uses the first suitable background for a series or film, keeps posters and banners separate, and maps episode images to stills.
+
 ## Verification
 
 Run the Rust checks with a current stable toolchain and `cargo-deny`.
