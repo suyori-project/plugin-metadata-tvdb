@@ -1,0 +1,17 @@
+{
+  "status": "success",
+  "data": {
+    "id": 400879,
+    "name": "The Cook Up with Adam Liaw",
+    "image": "https://artworks.thetvdb.com/banners/v4/series/400879/posters/6072a84193f9e.jpg",
+    "firstAired": "2021-04-19",
+    "lastAired": "2023-07-14",
+    "nextAired": "2023-07-03",
+    "status": {
+      "id": 1,
+      "name": "Continuing",
+      "recordType": "series",
+      "keepUpdated": true
+    }
+  }
+}

@@ -113,6 +113,18 @@ async fn get_record(
         "series/454944/extended" => {
             Json(sample(include_str!("../fixtures/series-354.json"))).into_response()
         }
+        "series/400879/extended" => {
+            Json(sample(include_str!("../fixtures/series-301.json"))).into_response()
+        }
+        "series/710/extended" => success(json!({
+            "id":710, "name":"Gallery", "nextAired":"2027-02-29",
+            "artworks":[
+                {"type":1,"image":"/banners/top.jpg"},
+                {"type":3,"image":"/banners/wrong.jpg","width":350,"height":480},
+                {"type":3,"image":"/banners/sky.jpg","width":1920,"height":1080},
+                {"type":3,"image":"/banners/second.jpg"}
+            ]
+        })),
         "series/700/extended" => success(json!({
             "id":700,"name":"Original","originalLanguage":"eng","overview":"English",
             "genres":null,"tags":null,"artworks":null,"remoteIds":null,"companies":null,"episodes":null,
@@ -120,13 +132,15 @@ async fn get_record(
                 "overviewTranslations":[{"overview":"Özet","language":"tur"}]}
         })),
         "movies/701/extended" => success(json!({
-            "id":701,"name":"Original","originalLanguage":"eng","artworks":null,"remoteIds":null,
+            "id":701,"name":"Original","originalLanguage":"eng","artworks":[
+                {"type":14,"image":"/film/poster.jpg"},
+                {"type":15,"image":"/film/backdrop.jpg"}],"remoteIds":null,
             "genres":null,"releases":null,"studios":null,
             "companies":{"production":null,"studio":null,"network":null},
             "translations":{"nameTranslations":[{"name":"Türkçe","language":"tur"}],"overviewTranslations":null}
         })),
         "series/702/extended" => success(
-            json!({"id":702,"translations":{"nameTranslations":null,"overviewTranslations":null}}),
+            json!({"id":702,"nextAired":"","translations":{"nameTranslations":null,"overviewTranslations":null}}),
         ),
         "series/703/extended" => success(json!({"id":703,"episodes":{}})),
         "series/704/extended" => success(json!({"id":705})),

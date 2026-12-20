@@ -76,6 +76,18 @@ async fn check_media(host: &Host) {
     .await;
     let sparse = host.rpc(SINGLE, show(454944)).await;
     assert!(sparse["metadata"].get("totalEpisodes").is_none());
+    assert!(sparse["metadata"].get("backdropUrl").is_none());
+    let airing = host.rpc(SINGLE, show(400879)).await;
+    let metadata = &airing["metadata"];
+    assert_eq!(metadata["nextAiringAt"], "2023-07-03T00:00:00Z");
+    assert!(metadata.get("nextAiringEpisode").is_none());
+    assert!(metadata.get("backdropUrl").is_none());
+    let gallery = host.rpc(SINGLE, show(710)).await;
+    assert_eq!(
+        gallery["metadata"]["backdropUrl"],
+        "https://artworks.thetvdb.com/banners/sky.jpg"
+    );
+    assert!(gallery["metadata"].get("nextAiringAt").is_none());
     let translated = host
         .rpc(
             SINGLE,
@@ -96,6 +108,12 @@ async fn check_media(host: &Host) {
     assert_eq!(batch["items"][0]["titles"][0]["language"], "tr");
     assert_eq!(batch["items"][1]["domain"], MOVIE);
     assert_eq!(batch["items"][1]["titles"][0]["language"], "tr");
+    assert_eq!(
+        batch["items"][1]["backdropUrl"],
+        "https://artworks.thetvdb.com/film/backdrop.jpg"
+    );
+    assert!(batch["items"][1].get("nextAiringAt").is_none());
+    assert!(batch["items"][2].get("nextAiringAt").is_none());
     for id in [404, 707, 708, 709] {
         host.error(SINGLE, show(id), "not_found").await;
     }
@@ -132,6 +150,17 @@ async fn check_episodes(host: &Host, provider: &Provider) {
     assert_eq!(rows[0]["titles"][2]["value"], "Prescription: Murder");
     assert_eq!(rows[0]["synopses"][0]["language"], "tr");
     assert_eq!(rows[0]["runtimeSeconds"], 5400);
+    for (ep, date, id) in [
+        (&rows[0], "1968-02-20", 5705),
+        (&rows[1], "1971-03-01", 5706),
+    ] {
+        assert_eq!(ep["airedAt"], format!("{date}T00:00:00Z"));
+        assert_eq!(
+            ep["stillUrl"],
+            format!("https://artworks.thetvdb.com/banners/episodes/70369/{id}.jpg")
+        );
+        assert_eq!(ep["artwork"][0]["url"], ep["stillUrl"]);
+    }
     assert_eq!(rows[1]["titles"][0]["value"], "Folge zwei");
     let specials = host
         .rpc(
@@ -145,6 +174,8 @@ async fn check_episodes(host: &Host, provider: &Provider) {
         "EPISODE_KIND_SPECIAL"
     );
     assert_eq!(specials["episodes"][0]["titles"][0]["language"], "de");
+    assert!(specials["episodes"][0].get("airedAt").is_none());
+    assert!(specials["episodes"][0].get("stillUrl").is_none());
     for id in [752, 108151] {
         let result = host.rpc(EPISODES, show(id)).await;
         assert!(result["episodes"].as_array().is_none_or(Vec::is_empty));

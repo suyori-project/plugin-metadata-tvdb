@@ -101,6 +101,7 @@ fn map_series_extended(series: &TvdbSeriesExtended) -> MediaMetadata {
         .or_else(|| series.first_aired.as_deref().and_then(parse_year_prefix));
     let started_at = series.first_aired.as_deref().and_then(parse_iso_date);
     let ended_at = series.last_aired.as_deref().and_then(parse_iso_date);
+    let next_airing_at = series.next_aired.as_deref().and_then(parse_iso_date);
 
     let genres = dedup_names(series.genres.iter().filter_map(|g| g.name.as_deref()));
     let tags = dedup_names(
@@ -147,6 +148,8 @@ fn map_series_extended(series: &TvdbSeriesExtended) -> MediaMetadata {
         tags,
         studios,
         community_score: series.score,
+        next_airing_at: next_airing_at.into(),
+        backdrop_url: backdrop(&artwork),
         artwork,
         relations: Vec::new(),
         is_adult: false,
@@ -236,6 +239,7 @@ fn map_movie_extended(movie: &TvdbMovieExtended) -> MediaMetadata {
         tags: Vec::new(),
         studios,
         community_score: movie.score,
+        backdrop_url: backdrop(&artwork),
         artwork,
         relations: Vec::new(),
         is_adult: false,

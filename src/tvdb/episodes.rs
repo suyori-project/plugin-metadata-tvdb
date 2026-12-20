@@ -205,10 +205,11 @@ fn map_episode_node(ep: &TvdbEpisodeNode, season: u32, number: u32) -> EpisodeMe
     let aired_at = ep.aired.as_deref().and_then(parse_iso_date);
 
     let mut artwork = Vec::new();
-    if let Some(url) = resolve_artwork_url(ep.image.as_deref()) {
+    let still_url = resolve_artwork_url(ep.image.as_deref());
+    if let Some(url) = &still_url {
         artwork.push(Artwork {
             kind: "still".to_owned(),
-            url,
+            url: url.clone(),
             language: String::new(),
             source_plugin_id: PLUGIN_ID.to_owned(),
             ..Default::default()
@@ -238,6 +239,7 @@ fn map_episode_node(ep: &TvdbEpisodeNode, season: u32, number: u32) -> EpisodeMe
             .unwrap_or_else(MessageField::none),
         runtime_seconds: ep.runtime.map(|m| m.saturating_mul(60)),
         artwork,
+        still_url,
         ..Default::default()
     }
 }

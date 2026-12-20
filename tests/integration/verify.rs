@@ -54,6 +54,10 @@ pub(super) async fn series(meta_client: &Client) {
             .iter()
             .any(|e| e.provider == "tmdb" && e.value == "1396")
     );
+    assert_eq!(
+        show.backdrop_url.as_deref(),
+        Some("https://artworks.thetvdb.com/banners/fanart/original/81189-1.jpg")
+    );
     assert!(show.artwork.iter().any(|a| a.kind == "poster"));
     assert!(
         show.artwork
@@ -111,6 +115,10 @@ pub(super) async fn episodes(meta_client: &Client) {
     assert_eq!(ep1_ref.absolute_number, Some(1));
     assert_eq!(ep1.runtime_seconds, Some(58 * 60));
     assert!(ep1.aired_at.is_set());
+    assert_eq!(
+        ep1.still_url.as_deref(),
+        Some("https://artworks.thetvdb.com/banners/episodes/81189/349232.jpg")
+    );
     assert!(ep1.artwork.iter().any(|a| a.kind == "still"));
 }
 
@@ -132,6 +140,10 @@ pub(super) async fn movie(meta_client: &Client) {
         .metadata
         .into_option()
         .expect("movie present");
+    assert_eq!(
+        movie.backdrop_url.as_deref(),
+        Some("https://artworks.thetvdb.com/banners/movies/169/backgrounds/169.jpg")
+    );
     assert_eq!(
         movie.domain,
         EnumValue::from(MediaDomain::MEDIA_DOMAIN_MOVIE)

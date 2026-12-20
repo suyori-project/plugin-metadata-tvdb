@@ -10,5 +10,24 @@ jobs:
   rust:
     uses: suyori-project/.github/.github/workflows/reusable-rust.yml@main
 
+  container:
+    name: Container conformance
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Build the metadata service
+        run: docker build -t local/tvdb:verify .
+      - name: Verify metadata, rate limits, recovery and restart
+        env:
+          TVDB_TEST_ENGINE: docker
+          TVDB_TEST_IMAGE: local/tvdb:verify
+        run: cargo test --locked --test wire
+
   hygiene:
     uses: suyori-project/.github/.github/workflows/reusable-public-hygiene.yml@main

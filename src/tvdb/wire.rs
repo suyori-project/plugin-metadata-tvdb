@@ -125,6 +125,7 @@ pub(super) struct TvdbSeriesExtended {
     pub(super) image: Option<String>,
     pub(super) first_aired: Option<String>,
     pub(super) last_aired: Option<String>,
+    pub(super) next_aired: Option<String>,
     pub(super) status: Option<TvdbStatus>,
     pub(super) original_language: Option<String>,
     pub(super) overview: Option<String>,
