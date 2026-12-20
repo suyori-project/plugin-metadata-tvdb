@@ -92,22 +92,16 @@ impl TvdbConfig {
         self
     }
 
-    /// Load the TVDB v4 API key from a `file://` URI or local path.
+    /// Load the TVDB v4 API key from an absolute `file://` URI.
     pub fn with_api_key_file(mut self, uri_or_path: &str) -> Result<Self, TvdbConfigError> {
-        let key = read_secret_file(uri_or_path).map_err(|source| TvdbConfigError::SecretRead {
-            field: ENV_TVDB_API_KEY_FILE,
-            source,
-        })?;
+        let key = read_mounted_secret(uri_or_path, ENV_TVDB_API_KEY_FILE)?;
         self.api_key = Some(key);
         Ok(self)
     }
 
-    /// Load an optional TVDB subscriber PIN from a `file://` URI or local path.
+    /// Load an optional TVDB subscriber PIN from an absolute `file://` URI.
     pub fn with_pin_file(mut self, uri_or_path: &str) -> Result<Self, TvdbConfigError> {
-        let pin = read_secret_file(uri_or_path).map_err(|source| TvdbConfigError::SecretRead {
-            field: ENV_TVDB_PIN_FILE,
-            source,
-        })?;
+        let pin = read_mounted_secret(uri_or_path, ENV_TVDB_PIN_FILE)?;
         self.pin = Some(pin);
         Ok(self)
     }
@@ -169,6 +163,12 @@ impl TvdbConfig {
         }
 
         cfg.validate()?;
+        if cfg.api_key.is_none() {
+            return Err(TvdbConfigError::InvalidValue {
+                field: ENV_TVDB_API_KEY_FILE,
+                reason: "a mounted project key is required".into(),
+            });
+        }
         Ok(cfg)
     }
 
@@ -200,9 +200,7 @@ pub fn validate_declarative_config(
     }
 
     if active.api_key.is_none() {
-        validation = validation.with_warning(
-            "TVDB_API_KEY_FILE is not configured; live api4.thetvdb.com requests require login credentials",
-        );
+        validation = validation.with_error("TVDB_API_KEY_FILE is required");
     }
 
     let Some(cfg) = override_cfg else {
@@ -243,6 +241,22 @@ pub fn validate_declarative_config(
     validation
 }
 
+fn read_mounted_secret(raw: &str, field: &'static str) -> Result<SecretString, TvdbConfigError> {
+    let invalid = || TvdbConfigError::InvalidValue {
+        field,
+        reason: "expected an absolute file:// URI for a non-empty secret".into(),
+    };
+    if !raw.starts_with("file:///") {
+        return Err(invalid());
+    }
+    let value =
+        read_secret_file(raw).map_err(|source| TvdbConfigError::SecretRead { field, source })?;
+    if value.expose().trim().is_empty() {
+        return Err(invalid());
+    }
+    Ok(value)
+}
+
 fn validate_http_url(raw: &str, field: &'static str) -> Result<Url, TvdbConfigError> {
     let parsed = Url::parse(raw).map_err(|err| TvdbConfigError::InvalidUrl {
         field,
@@ -256,6 +270,16 @@ fn validate_http_url(raw: &str, field: &'static str) -> Result<Url, TvdbConfigEr
                 reason: format!("unsupported scheme `{other}`"),
             });
         }
+    }
+    if !parsed.username().is_empty()
+        || parsed.password().is_some()
+        || parsed.query().is_some()
+        || parsed.fragment().is_some()
+    {
+        return Err(TvdbConfigError::InvalidUrl {
+            field,
+            reason: "credentials, query and fragment are forbidden".into(),
+        });
     }
     if parsed.host_str().is_none() {
         return Err(TvdbConfigError::InvalidUrl {
@@ -288,6 +312,24 @@ mod tests {
         assert!(!debug_str.contains("super-sensitive-tvdb-key"));
         assert!(!debug_str.contains("super-sensitive-tvdb-pin"));
         assert!(debug_str.contains("REDACTED"));
+    }
+
+    #[test]
+    fn requires_file_uris_and_rejects_sensitive_base_urls() {
+        assert!(TvdbConfig::default().with_api_key_file("inline").is_err());
+        assert!(TvdbConfig::default().with_pin_file("/relative").is_err());
+        assert!(
+            TvdbConfig::default()
+                .with_api_base("https://example.com/v4?value=x")
+                .validate()
+                .is_err()
+        );
+        assert!(
+            TvdbConfig::default()
+                .with_api_base("https://alice@example.com/v4")
+                .validate()
+                .is_err()
+        );
     }
 
     #[test]

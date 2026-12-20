@@ -20,9 +20,18 @@ pub use service::{PLUGIN_ID, PLUGIN_LICENSE_SPDX, PLUGIN_NAME, TvdbMetadataPlugi
 ///
 /// Suitable for mounting in-process inside `plugin-runner` or testing in memory.
 pub fn build_router(config: TvdbConfig) -> Router {
+    build_server(config).into_router()
+}
+
+/// Expose the ConnectRPC endpoints and SDK HTTP probes on the same socket.
+pub fn build_axum_router(config: TvdbConfig) -> suyori_plugin_sdk::axum::Router {
+    build_server(config).into_axum_router()
+}
+
+/// Register all services on the same TVDB HTTP client and token cache.
+pub fn build_server(config: TvdbConfig) -> PluginServer {
     let plugin = TvdbMetadataPlugin::new(config);
     let shared = Arc::new(plugin.clone());
     PluginServer::with_lifecycle(plugin)
         .register(|router| MetadataPluginServiceExt::register(shared, router))
-        .into_router()
 }
