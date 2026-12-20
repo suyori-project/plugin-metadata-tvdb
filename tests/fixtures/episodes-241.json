@@ -1,0 +1,27 @@
+{
+  "id": 70369,
+  "name": "Columbo",
+  "originalLanguage": "eng",
+  "episodes": [
+    {
+      "id": 5705,
+      "seriesId": 70369,
+      "name": "Prescription: Murder",
+      "aired": "1968-02-20",
+      "runtime": 90,
+      "image": "/banners/episodes/70369/5705.jpg",
+      "number": 1,
+      "seasonNumber": 1
+    },
+    {
+      "id": 5706,
+      "seriesId": 70369,
+      "name": "Ransom for a Dead Man",
+      "aired": "1971-03-01",
+      "runtime": 90,
+      "image": "/banners/episodes/70369/5706.jpg",
+      "number": 2,
+      "seasonNumber": 1
+    }
+  ]
+}

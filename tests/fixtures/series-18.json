@@ -1,0 +1,41 @@
+{
+  "status": "success",
+  "data": {
+    "id": 390647,
+    "name": "Save This Shark",
+    "image": null,
+    "firstAired": "2020-09-13",
+    "lastAired": "2020-09-13",
+    "originalLanguage": "eng",
+    "status": {
+      "id": 2,
+      "name": "Ended",
+      "recordType": "series",
+      "keepUpdated": false
+    },
+    "genres": [
+      {
+        "id": 13,
+        "name": "Documentary",
+        "slug": "documentary"
+      }
+    ],
+    "companies": [],
+    "remoteIds": [
+      {
+        "id": "tt12434578",
+        "type": 2,
+        "sourceName": "IMDB"
+      }
+    ],
+    "translations": {
+      "nameTranslations": [
+        {
+          "language": "eng",
+          "name": "Save This Shark",
+          "isPrimary": false
+        }
+      ]
+    }
+  }
+}

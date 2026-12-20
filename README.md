@@ -1,39 +1,44 @@
 # Suyori TVDB v4 Metadata Plugin
 
-> **Status:** Pre-alpha plugin — paused pending Milestone 1. Verified against loopback mocks only; live TVDB v4 JSON `null` collection handling and `preferred_languages` episode localization are tracked for post-Milestone 1. See [issue #1](https://github.com/suyori-project/plugin-metadata-tvdb/issues/1) and the [Suyori Roadmap](https://github.com/orgs/suyori-project/projects/1).
+This plugin supplies [Suyori](https://github.com/suyori-project) with show and movie metadata from [TheTVDB API v4](https://thetvdb.github.io/v4-api/). It supports search, individual and batch lookups, artwork and default-order show episodes. Requests for the Anime domain are rejected.
 
-Official TheTVDB API v4 metadata plugin for [Suyori](https://github.com/suyori-project), licensed under `AGPL-3.0-or-later`.
-
-`suyori-plugin-metadata-tvdb` translates TheTVDB v4 REST responses into Suyori's `MetadataPluginService` ConnectRPC contract strictly for the non-anime `Show` and `Movie` domains.
-
-## Capabilities
-
-- **JWT Login & Token Caching**: Authenticates against `POST /login` using credentials loaded from `file://` secret files, caches the resulting bearer token with single-flight refresh, and automatically re-authenticates once on HTTP 401 expiry.
-- **Non-Anime Series & Movie Metadata**: Fetches `/series/{id}/extended` and `/movies/{id}/extended` with localized titles, synopses, genres, networks/studios, release statuses, artwork, and cross-provider external IDs (`tvdb`, `imdb`, `tmdb`).
-- **Season & Episode Metadata**: Fetches default-order episode listings from `/series/{id}/episodes/default`, supporting optional season filtering and mapping season `0` entries to specials.
-- **Search**: Queries `/search` for non-anime TV series and movies with optional release year and pagination.
-- **Strict Domain Separation**: Explicitly rejects `MEDIA_DOMAIN_ANIME` requests; anime metadata is handled exclusively by dedicated anime metadata plugins.
+**Pre-alpha.** Tests run the standalone ConnectRPC service against a local HTTP provider using [published response samples](tests/fixtures/README.md). Live verification with a TVDB subscription or project key remains open in [issue #1](https://github.com/suyori-project/plugin-metadata-tvdb/issues/1).
 
 ## Configuration
 
-| Environment Variable | Required | Description |
+Mount a TVDB v4 project key as a read-only file. Set `TVDB_API_KEY_FILE` to an absolute file URI such as `file:///run/secrets/tvdb-key`. If your project requires a subscriber PIN, mount it separately and set `TVDB_PIN_FILE`. The service refuses to start without a readable, non-empty key.
+
+| Variable | Default | Purpose |
 | --- | --- | --- |
-| `SUYORI_LISTEN_ADDR` | No | Listen address (default `0.0.0.0:8081`) |
-| `TVDB_API_BASE` | No | TVDB v4 REST API base URL (default `https://api4.thetvdb.com/v4`) |
-| `TVDB_API_KEY_FILE` | Yes (production) | `file://` path to a TVDB v4 project API key |
-| `TVDB_PIN_FILE` | No | Optional `file://` path to a TVDB subscriber PIN |
-| `TVDB_TOKEN_TTL_SECS` | No | Cached bearer JWT lifetime in seconds (default `82800` / 23 hours) |
-| `TVDB_TIMEOUT_MS` | No | Outbound HTTP request timeout in milliseconds (default `10000`) |
+| `SUYORI_LISTEN_ADDR` | `0.0.0.0:8081` | ConnectRPC and HTTP health endpoint |
+| `TVDB_API_BASE` | `https://api4.thetvdb.com/v4` | Trusted API base receiving the login credentials |
+| `TVDB_TOKEN_TTL_SECS` | `82800` | Maximum lifetime of the cached bearer token in seconds |
+| `TVDB_TIMEOUT_MS` | `10000` | Timeout per outbound HTTP request in milliseconds |
 
-## Documentation & Contracts
+The plugin signs in with `POST /login`, shares the bearer token across requests and refreshes it once after HTTP 401. Tokens stay in memory. Both `/healthz` and `PluginService.HealthCheck` check authenticated access to `/languages`. A rate limit degrades health and pauses upstream requests until the retry deadline. An upstream outage makes the plugin unhealthy.
 
-- Operator setup and deployment guides: [`suyori-project/docs`](https://github.com/suyori-project/docs)
-- Wire contracts (`MetadataPluginService`): [`suyori-project/contracts`](https://github.com/suyori-project/contracts)
+## Looking up metadata
 
-## Building and Testing
+Use a TVDB ID, an IMDb title ID or a numeric TMDB ID with a Show or Movie domain. Search also accepts an unspecified domain and an optional release year. Pass the returned page token with the same page size to fetch more results. Missing or deleted records return `not_found` for individual lookups and are omitted from batch responses.
+
+Supply an ordered list of BCP 47 tags in `preferred_languages` for individual, batch and episode lookups. For shows and movies, matching titles and descriptions come first. For episodes, the plugin joins translated pages by TVDB episode ID and keeps the series’ default ordering. A missing translation falls back to the next language and then the base record. Season zero selects specials. Episodes without season or episode numbers are skipped.
+
+## Verification
+
+Run the Rust checks with a current stable toolchain and `cargo-deny`.
 
 ```bash
 cargo fmt --all -- --check
-cargo clippy --workspace --all-targets -- -D warnings
+cargo clippy --workspace --locked --all-targets -- -D warnings
 cargo test --workspace --locked
+cargo deny check
 ```
+
+The wire test starts a local HTTP provider and generates a temporary test credential. On Linux with rootless Podman it can exercise the same requests against the non-root image with a read-only filesystem.
+
+```bash
+podman build -t localhost/tvdb-test -f Dockerfile .
+TVDB_TEST_IMAGE=localhost/tvdb-test cargo test --locked --test wire
+```
+
+See the [Suyori plugin contracts](https://github.com/suyori-project/contracts) and [operator guides](https://github.com/suyori-project/docs) for integration details. The plugin is licensed under `AGPL-3.0-or-later`.

@@ -52,6 +52,7 @@ impl TvdbMetadataPlugin {
     pub fn new(config: TvdbConfig) -> Self {
         let manifest = build_manifest(&config);
         let http = reqwest::Client::builder()
+            .redirect(reqwest::redirect::Policy::none())
             .timeout(config.request_timeout)
             .user_agent(format!(
                 "suyori-plugin-metadata-tvdb/{}",
@@ -72,6 +73,10 @@ impl TvdbMetadataPlugin {
     }
 
     fn request_context(&self) -> Result<TvdbRequestContext<'_>, ConnectError> {
+        self.inner
+            .config
+            .validate()
+            .map_err(|_| ConnectError::failed_precondition("invalid TVDB configuration"))?;
         let client = self
             .inner
             .http
@@ -97,12 +102,11 @@ impl PluginLifecycle for TvdbMetadataPlugin {
         };
 
         if self.inner.config.api_key.is_none() {
-            return HealthReport::degraded("TVDB API key not configured (set TVDB_API_KEY_FILE)");
+            return HealthReport::unhealthy("TVDB API key not configured (set TVDB_API_KEY_FILE)");
         }
 
         match tvdb::ensure_authenticated(&ctx).await {
-            Ok(()) => HealthReport::healthy("TVDB v4 API authenticated and reachable")
-                .with_detail("api_base", self.inner.config.api_base.clone()),
+            Ok(()) => HealthReport::healthy("TVDB v4 API authenticated and reachable"),
             Err(TvdbError::RateLimited(msg)) => HealthReport::degraded(msg),
             Err(TvdbError::Unauthorized(msg)) => HealthReport::unhealthy(msg),
             Err(err) => HealthReport::unhealthy(format!("TVDB v4 API unreachable: {err}")),
@@ -165,10 +169,11 @@ impl MetadataPluginService for TvdbMetadataPlugin {
         let domain = require_show_or_movie_domain(ext_id.domain)?;
 
         let ctx = self.request_context()?;
-        let metadata = tvdb::fetch_media_metadata(&ctx, domain, &ext_id)
+        let mut metadata = tvdb::fetch_media_metadata(&ctx, domain, &ext_id)
             .await
             .map_err(map_tvdb_error)?;
 
+        tvdb::prioritize(&mut metadata, &req.preferred_languages);
         Ok(Response::new(GetMediaMetadataResponse {
             metadata: MessageField::some(metadata),
             ..Default::default()
@@ -192,6 +197,7 @@ impl MetadataPluginService for TvdbMetadataPlugin {
         let mut validated = Vec::with_capacity(req.external_ids.len());
         for ext in &req.external_ids {
             let domain = require_show_or_movie_domain(ext.domain)?;
+            tvdb::validate_id(ext).map_err(map_tvdb_error)?;
             validated.push((domain, ext));
         }
 
@@ -199,7 +205,10 @@ impl MetadataPluginService for TvdbMetadataPlugin {
         let mut items = Vec::with_capacity(validated.len());
         for (domain, ext) in validated {
             match tvdb::fetch_media_metadata(&ctx, domain, ext).await {
-                Ok(meta) => items.push(meta),
+                Ok(mut meta) => {
+                    tvdb::prioritize(&mut meta, &req.preferred_languages);
+                    items.push(meta);
+                }
                 Err(TvdbError::NotFound(_)) => continue,
                 Err(err) => return Err(map_tvdb_error(err)),
             }
@@ -224,9 +233,14 @@ impl MetadataPluginService for TvdbMetadataPlugin {
         require_show_domain(ext_id.domain)?;
 
         let ctx = self.request_context()?;
-        let episodes = tvdb::fetch_episodes_metadata(&ctx, &ext_id, req.season_number)
-            .await
-            .map_err(map_tvdb_error)?;
+        let episodes = tvdb::fetch_localized_episodes(
+            &ctx,
+            &ext_id,
+            req.season_number,
+            &req.preferred_languages,
+        )
+        .await
+        .map_err(map_tvdb_error)?;
 
         Ok(Response::new(GetEpisodesMetadataResponse {
             episodes,
@@ -367,6 +381,7 @@ fn map_tvdb_error(err: TvdbError) -> ConnectError {
         TvdbError::InvalidArgument(msg) => ConnectError::invalid_argument(msg),
         TvdbError::NotFound(msg) => ConnectError::not_found(msg),
         TvdbError::Unauthorized(msg) => ConnectError::unauthenticated(msg),
+        TvdbError::Forbidden(msg) => ConnectError::permission_denied(msg),
         TvdbError::RateLimited(msg) => ConnectError::resource_exhausted(msg),
         TvdbError::Upstream(msg) => ConnectError::unavailable(msg),
     }

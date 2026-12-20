@@ -1,0 +1,22 @@
+{
+  "id": "series-83268",
+  "tvdb_id": "83268",
+  "type": "series",
+  "image_url": "https://artworks.thetvdb.com/banners/series/83268/posters/5e7a3a74059fe.jpg",
+  "name": "Star Wars: The Clone Wars",
+  "year": "2008",
+  "first_air_time": "2008-10-03",
+  "primary_language": "eng",
+  "status": "Ended",
+  "translations": {
+    "deu": "Star Wars: The Clone Wars",
+    "fra": "Star Wars : The Clone Wars"
+  },
+  "remote_ids": [
+    {
+      "id": "tt0458290",
+      "type": 0,
+      "sourceName": "IMDB"
+    }
+  ]
+}

@@ -4,11 +4,9 @@
 
 use std::env;
 use std::net::SocketAddr;
-use std::sync::Arc;
 
-use suyori_contracts::suyori::plugin::v1::MetadataPluginServiceExt;
-use suyori_plugin_metadata_tvdb::{TvdbConfig, TvdbMetadataPlugin};
-use suyori_plugin_sdk::PluginServer;
+use suyori_plugin_metadata_tvdb::{TvdbConfig, build_axum_router};
+use suyori_plugin_sdk::bind_axum;
 use tracing_subscriber::EnvFilter;
 
 const DEFAULT_LISTEN_ADDR: &str = "0.0.0.0:8081";
@@ -29,12 +27,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         .map_err(|err| format!("invalid SUYORI_LISTEN_ADDR `{raw_addr}`: {err}"))?;
 
     let config = TvdbConfig::from_env()?;
-    let plugin = TvdbMetadataPlugin::new(config);
-    let shared = Arc::new(plugin.clone());
-
-    PluginServer::with_lifecycle(plugin)
-        .register(|router| MetadataPluginServiceExt::register(shared, router))
-        .bind(addr)
+    bind_axum(addr, build_axum_router(config))
         .await?
         .serve_until_signal()
         .await?;

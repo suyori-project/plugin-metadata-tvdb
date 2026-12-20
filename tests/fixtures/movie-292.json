@@ -1,0 +1,33 @@
+{
+  "status": "success",
+  "data": {
+    "id": 3862,
+    "studios": null,
+    "first_release": {
+      "country": "global",
+      "date": "2003-05-28",
+      "detail": null
+    },
+    "releases": [
+      {
+        "country": "global",
+        "date": "2003-05-28",
+        "detail": null
+      }
+    ],
+    "runtime": 68,
+    "year": "2003",
+    "companies": {
+      "studio": [],
+      "network": [],
+      "production": [
+        {
+          "id": 12535
+        },
+        {
+          "id": 43210
+        }
+      ]
+    }
+  }
+}

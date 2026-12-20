@@ -775,6 +775,15 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "007d6e6b91097094791302ccc6cd0588e0700ddac5c6829035bcd71eff4dc433"
 
 [[package]]
+name = "isolang"
+version = "2.4.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "fe50d48c77760c55188549098b9a7f6e37ae980c586a24693d6b01c3b2010c3c"
+dependencies = [
+ "phf",
+]
+
+[[package]]
 name = "itoa"
 version = "1.0.19"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -936,6 +945,24 @@ name = "percent-encoding"
 version = "2.3.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "9b4f627cb1b25917193a259e49bdad08f671f8d9708acfd5fe0a8c1455d87220"
+
+[[package]]
+name = "phf"
+version = "0.11.3"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "1fd6780a80ae0c52cc120a26a1a42c1ae51b247a253e4e06113d23d2c2edd078"
+dependencies = [
+ "phf_shared",
+]
+
+[[package]]
+name = "phf_shared"
+version = "0.11.3"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "67eabc2ef2a60eb7faa00097bd1ffdb5bd28e62bf39990626a582201b7a754e5"
+dependencies = [
+ "siphasher",
+]
 
 [[package]]
 name = "pin-project"
@@ -1357,6 +1384,12 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "e3a9fe34e3e7a50316060351f37187a3f546bce95496156754b601a5fa71b76e"
 
 [[package]]
+name = "siphasher"
+version = "1.0.5"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "54b968a05db2b6e4775083dace666558c5ebb5fce602385006c48dfe8d68454e"
+
+[[package]]
 name = "slab"
 version = "0.4.12"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1402,7 +1435,7 @@ checksum = "13c2bddecc57b384dee18652358fb23172facb8a2c51ccc10d74c157bdea3292"
 [[package]]
 name = "suyori-contracts"
 version = "0.1.0"
-source = "git+https://github.com/suyori-project/sdk-rust?rev=706f8c5fb770a03749eb78b8d5dd9d7991fd05d8#706f8c5fb770a03749eb78b8d5dd9d7991fd05d8"
+source = "git+https://github.com/suyori-project/sdk-rust?rev=49a653e6f122072f9696fdc435bbb627a40523fa#49a653e6f122072f9696fdc435bbb627a40523fa"
 dependencies = [
  "buffa",
  "buffa-types",
@@ -1417,11 +1450,14 @@ version = "0.1.0"
 dependencies = [
  "axum",
  "http",
+ "httpdate",
+ "isolang",
  "reqwest",
  "serde",
  "serde_json",
  "suyori-contracts",
  "suyori-plugin-sdk",
+ "tempfile",
  "thiserror",
  "time",
  "tokio",
@@ -1433,7 +1469,7 @@ dependencies = [
 [[package]]
 name = "suyori-plugin-sdk"
 version = "0.1.0"
-source = "git+https://github.com/suyori-project/sdk-rust?rev=706f8c5fb770a03749eb78b8d5dd9d7991fd05d8#706f8c5fb770a03749eb78b8d5dd9d7991fd05d8"
+source = "git+https://github.com/suyori-project/sdk-rust?rev=49a653e6f122072f9696fdc435bbb627a40523fa#49a653e6f122072f9696fdc435bbb627a40523fa"
 dependencies = [
  "axum",
  "buffa",
