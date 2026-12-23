@@ -147,6 +147,7 @@ impl MetadataPluginService for TvdbMetadataPlugin {
             supports_artwork: true,
             supports_search: true,
             max_batch_size: MAX_BATCH_SIZE,
+            native_id_provider: TVDB_PROVIDER.to_owned(),
             ..Default::default()
         };
 

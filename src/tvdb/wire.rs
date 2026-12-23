@@ -214,6 +214,8 @@ pub(super) struct TvdbEpisodeNode {
     pub(super) number: Option<u32>,
     pub(super) absolute_number: Option<u32>,
     pub(super) season_number: Option<u32>,
+    #[serde(default, alias = "remoteIds", deserialize_with = "null_default")]
+    pub(super) remote_ids: Vec<TvdbRemoteId>,
 }
 
 #[derive(Debug, Deserialize)]

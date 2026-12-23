@@ -111,7 +111,13 @@ pub(super) async fn episodes(meta_client: &Client) {
     let ep1 = &season_one.episodes[0];
     let ep1_ref = ep1.episode_ref.as_option().expect("ep1 ref");
     assert_eq!(ep1_ref.season_number, Some(1));
-    assert_eq!(ep1_ref.episode_number, 1);
+    assert_eq!(ep1_ref.episode_number, Some(1));
+    assert!(
+        ep1_ref
+            .external_ids
+            .iter()
+            .any(|e| e.provider == "tvdb" && e.globally_unique_episode_id)
+    );
     assert_eq!(ep1_ref.absolute_number, Some(1));
     assert_eq!(ep1.runtime_seconds, Some(58 * 60));
     assert!(ep1.aired_at.is_set());

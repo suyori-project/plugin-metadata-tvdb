@@ -244,6 +244,7 @@ async fn login_caching_series_episodes_movie_search_and_strict_anime_rejection()
         ]
     );
     assert_eq!(caps.supported_id_providers, vec!["tvdb", "imdb", "tmdb"]);
+    assert_eq!(caps.native_id_provider, "tvdb");
     assert!(caps.supports_episodes);
     assert!(caps.supports_artwork);
     assert!(caps.supports_search);
