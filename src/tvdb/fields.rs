@@ -50,10 +50,17 @@ pub(super) fn append_remote_ids(
         } else {
             None
         };
-        if let Some(prov) = provider
-            && seen.insert((prov, value.to_owned()))
-        {
-            out.push(make_external_id(prov, domain, value.to_owned(), 0.95));
+        if let Some(prov) = provider {
+            let normalized = if prov == IMDB_PROVIDER {
+                value.to_ascii_lowercase()
+            } else {
+                parse_provider_id(value)
+                    .map(|id| id.to_string())
+                    .unwrap_or_else(|| value.to_owned())
+            };
+            if seen.insert((prov, normalized.clone())) {
+                out.push(make_external_id(prov, domain, normalized, 0.95));
+            }
         }
     }
 }
@@ -144,6 +151,30 @@ pub(super) fn resolve_artwork_url(raw: Option<&str>) -> Option<String> {
         .then(|| url.to_string())
 }
 
+pub(super) fn append_episode_remote_ids(
+    out: &mut Vec<ExternalId>,
+    remotes: &[TvdbRemoteId],
+    domain: MediaDomain,
+) {
+    let mut seen = BTreeSet::new();
+    for remote in remotes {
+        let value = remote.id.trim().to_ascii_lowercase();
+        let source = remote
+            .source_name
+            .as_deref()
+            .unwrap_or_default()
+            .to_ascii_lowercase();
+        let is_imdb = value
+            .strip_prefix("tt")
+            .and_then(parse_provider_id)
+            .is_some()
+            && (source.contains("imdb") || remote.id_type == Some(2));
+        if is_imdb && seen.insert(value.clone()) {
+            out.push(make_episode_external_id(IMDB_PROVIDER, domain, value, 0.95));
+        }
+    }
+}
+
 pub(super) fn make_external_id(
     provider: &str,
     domain: MediaDomain,
@@ -157,6 +188,18 @@ pub(super) fn make_external_id(
         confidence,
         source_plugin_id: PLUGIN_ID.to_owned(),
         ..Default::default()
+    }
+}
+
+pub(super) fn make_episode_external_id(
+    provider: &str,
+    domain: MediaDomain,
+    value: String,
+    confidence: f32,
+) -> ExternalId {
+    ExternalId {
+        globally_unique_episode_id: true,
+        ..make_external_id(provider, domain, value, confidence)
     }
 }
 
@@ -280,5 +323,36 @@ mod tests {
         ] {
             assert!(resolve_artwork_url(Some(invalid)).is_none());
         }
+    }
+
+    #[test]
+    fn episode_remote_ids_emit_normalized_globally_unique_imdb() {
+        let mut out = vec![make_episode_external_id(
+            "tvdb",
+            MediaDomain::MEDIA_DOMAIN_SHOW,
+            "5705".to_owned(),
+            1.0,
+        )];
+        append_episode_remote_ids(
+            &mut out,
+            &[
+                TvdbRemoteId {
+                    id: " TT0959621 ".to_owned(),
+                    id_type: Some(2),
+                    source_name: Some("IMDB".to_owned()),
+                },
+                TvdbRemoteId {
+                    id: "tt0959621".to_owned(),
+                    id_type: Some(2),
+                    source_name: Some("IMDB".to_owned()),
+                },
+            ],
+            MediaDomain::MEDIA_DOMAIN_SHOW,
+        );
+        assert_eq!(out.len(), 2);
+        assert!(out[0].globally_unique_episode_id);
+        assert_eq!(out[1].provider, "imdb");
+        assert_eq!(out[1].value, "tt0959621");
+        assert!(out[1].globally_unique_episode_id);
     }
 }

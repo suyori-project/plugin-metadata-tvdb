@@ -8,7 +8,10 @@ use suyori_contracts::suyori::common::v1::{
 };
 use suyori_contracts::suyori::plugin::v1::EpisodeMetadata;
 
-use super::fields::{make_external_id, parse_iso_date, push_unique_localized, resolve_artwork_url};
+use super::fields::{
+    append_episode_remote_ids, make_episode_external_id, parse_iso_date, push_unique_localized,
+    resolve_artwork_url,
+};
 use super::language::preferences;
 use super::transport::get_json_authed;
 use super::wire::{TvdbEnvelope, TvdbEpisodeNode, TvdbSeriesEpisodesData};
@@ -216,20 +219,27 @@ fn map_episode_node(ep: &TvdbEpisodeNode, season: u32, number: u32) -> EpisodeMe
         });
     }
 
+    let mut external_ids = vec![make_episode_external_id(
+        TVDB_PROVIDER,
+        MediaDomain::MEDIA_DOMAIN_SHOW,
+        ep.id.to_string(),
+        1.0,
+    )];
+    append_episode_remote_ids(
+        &mut external_ids,
+        &ep.remote_ids,
+        MediaDomain::MEDIA_DOMAIN_SHOW,
+    );
+
     EpisodeMetadata {
         episode_ref: MessageField::some(EpisodeRef {
             canonical_episode_id: String::new(),
             canonical_media_id: String::new(),
             kind: EnumValue::from(kind),
             season_number: Some(season),
-            episode_number: number,
+            episode_number: Some(number),
             absolute_number: ep.absolute_number.filter(|&n| n > 0),
-            external_ids: vec![make_external_id(
-                TVDB_PROVIDER,
-                MediaDomain::MEDIA_DOMAIN_SHOW,
-                ep.id.to_string(),
-                1.0,
-            )],
+            external_ids,
             ..Default::default()
         }),
         titles: Vec::new(),

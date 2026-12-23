@@ -38,6 +38,7 @@ async fn standalone_metadata_recovery_and_restart() {
             .await;
         let caps = &result["capabilities"];
         assert_eq!(caps["supportedDomains"], json!([SHOW, MOVIE]));
+        assert_eq!(caps["nativeIdProvider"], "tvdb");
         assert_eq!(caps["maxBatchSize"], 20);
         assert_eq!(caps["supportsEpisodes"], true);
         assert_eq!(caps["supportsSearch"], true);
@@ -144,6 +145,10 @@ async fn check_episodes(host: &Host, provider: &Provider) {
     let rows = listing["episodes"].as_array().expect("episode list");
     assert_eq!(rows.len(), 2);
     assert_eq!(rows[0]["episodeRef"]["externalIds"][0]["value"], "5705");
+    assert_eq!(
+        rows[0]["episodeRef"]["externalIds"][0]["globallyUniqueEpisodeId"],
+        true
+    );
     assert_eq!(rows[0]["titles"][0]["value"], "Folge eins");
     assert_eq!(rows[0]["titles"][0]["language"], "de");
     assert_eq!(rows[0]["titles"][1]["value"], "Bir");
